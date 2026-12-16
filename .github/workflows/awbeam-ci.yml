@@ -62,3 +62,48 @@ jobs:
           path: |
             dist/awbeam-linux-x86_64.tar.gz
             dist/awbeam-linux-x86_64/SHA256SUMS.txt
+
+  build-fedora-42:
+    name: Build awbeam (Fedora 42 / awnix x86_64 Qt6)
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:42
+    steps:
+      - name: Install Fedora 42 Qt6 + SDL2 + FFmpeg build dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git gcc-c++ make pkgconf-pkg-config \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel \
+            SDL2-devel SDL2_ttf-devel \
+            ffmpeg-free-devel libva-devel libvdpau-devel libdrm-devel \
+            mesa-libEGL-devel mesa-libGL-devel \
+            opus-devel openssl-devel expat-devel libX11-devel libxkbcommon-devel
+
+      - name: Checkout awbeam (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Configure and compile awbeam for Fedora 42
+        run: |
+          qmake-qt6 moonlight-qt.pro CONFIG+=release
+          make -j"$(nproc)" release
+
+      - name: Stage awbeam Fedora 42 tarball
+        run: |
+          mkdir -p dist/awbeam-fedora42-x86_64
+          cp app/moonlight dist/awbeam-fedora42-x86_64/awbeam
+          ln -s awbeam dist/awbeam-fedora42-x86_64/moonlight
+          cp LICENSE AWBEAM.md dist/awbeam-fedora42-x86_64/
+          sha256sum dist/awbeam-fedora42-x86_64/awbeam > dist/awbeam-fedora42-x86_64/SHA256SUMS.txt
+          tar -C dist -czf dist/awbeam-fedora42-x86_64.tar.gz awbeam-fedora42-x86_64
+          ls -lh dist/awbeam-fedora42-x86_64.tar.gz
+
+      - name: Upload awbeam Fedora 42 binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: awbeam-fedora42-x86_64
+          path: |
+            dist/awbeam-fedora42-x86_64.tar.gz
+            dist/awbeam-fedora42-x86_64/SHA256SUMS.txt
