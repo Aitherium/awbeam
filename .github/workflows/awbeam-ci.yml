@@ -72,12 +72,42 @@ jobs:
       - name: Install Fedora 42 Qt6 + SDL2 + FFmpeg build dependencies
         run: |
           dnf install -y --setopt=install_weak_deps=False \
-            git gcc-c++ make pkgconf-pkg-config \
+            git gcc gcc-c++ make binutils pkgconf-pkg-config cpio rpm tar gzip \
             qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel \
-            SDL2-devel SDL2_ttf-devel \
+            SDL2-devel freetype-devel harfbuzz-devel \
             ffmpeg-free-devel libva-devel libvdpau-devel libdrm-devel \
             mesa-libEGL-devel mesa-libGL-devel \
             opus-devel openssl-devel expat-devel libX11-devel libxkbcommon-devel
+
+      - name: Build static libSDL2_ttf.a from Fedora 42 SRPM (for awnix bootc portability)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sdl2ttf-build
+          cd /tmp/sdl2ttf-build
+          dnf --enablerepo=fedora-source download --source --destdir /tmp/sdl2ttf-build SDL2_ttf
+          rpm2cpio SDL2_ttf-*.src.rpm | cpio -idm
+          tar -xzf SDL2_ttf-*.tar.gz
+          cd SDL2_ttf-*
+          gcc -O2 -fPIC -DBUILD_SDL -DTTF_USE_HARFBUZZ=1 \
+            $(pkg-config --cflags sdl2 freetype2 harfbuzz) \
+            -c SDL_ttf.c -o SDL_ttf.o
+          mkdir -p /usr/local/lib64/pkgconfig /usr/local/include/SDL2
+          ar rcs /usr/local/lib64/libSDL2_ttf.a SDL_ttf.o
+          cp SDL_ttf.h /usr/local/include/SDL2/SDL_ttf.h
+          cat > /usr/local/lib64/pkgconfig/SDL2_ttf.pc <<'EOF'
+          prefix=/usr/local
+          exec_prefix=${prefix}
+          libdir=${exec_prefix}/lib64
+          includedir=${prefix}/include
+
+          Name: SDL2_ttf
+          Description: TrueType font rendering library for SDL2 (static for awnix bootc)
+          Version: 2.22.0
+          Requires: sdl2 freetype2 harfbuzz
+          Libs: -L${libdir} -lSDL2_ttf
+          Cflags: -I${includedir}/SDL2
+          EOF
+          PKG_CONFIG_PATH=/usr/local/lib64/pkgconfig pkg-config --cflags --libs SDL2_ttf
 
       - name: Checkout awbeam (with submodules)
         uses: actions/checkout@v4
@@ -87,9 +117,14 @@ jobs:
 
       - name: Configure and compile awbeam for Fedora 42
         run: |
+          export PKG_CONFIG_PATH="/usr/local/lib64/pkgconfig:${PKG_CONFIG_PATH:-}"
           QMAKE_BIN="$(command -v qmake6 || command -v qmake-qt6 || command -v /usr/lib64/qt6/bin/qmake)"
           "$QMAKE_BIN" moonlight-qt.pro CONFIG+=release
           make -j"$(nproc)" release
+          if readelf -d app/moonlight | grep -q "libSDL2_ttf"; then
+            echo "ERROR: app/moonlight still dynamically links libSDL2_ttf!" >&2
+            exit 1
+          fi
 
       - name: Stage awbeam Fedora 42 tarball
         run: |
