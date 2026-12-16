@@ -67,7 +67,7 @@ Item {
 
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "AITHERSTREAM // AITHERMESH"
+                    text: "AWBEAM // AITHERMESH"
                     color: "#10B981"
                     font.pointSize: 10
                     font.bold: true

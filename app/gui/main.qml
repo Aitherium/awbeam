@@ -19,7 +19,7 @@ ApplicationWindow {
     property bool clearOnBack: false
 
     id: window
-    title: qsTr("AitherStream")
+    title: qsTr("awbeam")
     width: 1280
     height: 600
     color: "#0A0E14"
