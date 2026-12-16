@@ -87,7 +87,8 @@ jobs:
 
       - name: Configure and compile awbeam for Fedora 42
         run: |
-          qmake-qt6 moonlight-qt.pro CONFIG+=release
+          QMAKE_BIN="$(command -v qmake6 || command -v qmake-qt6 || command -v /usr/lib64/qt6/bin/qmake)"
+          "$QMAKE_BIN" moonlight-qt.pro CONFIG+=release
           make -j"$(nproc)" release
 
       - name: Stage awbeam Fedora 42 tarball
