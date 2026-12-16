@@ -46,22 +46,53 @@ Item {
         }
     }
 
-    Row {
-        anchors.centerIn: parent
-        spacing: 5
+    Rectangle {
+        anchors.fill: parent
+        color: "#0A0E14"
 
-        BusyIndicator {
-            id: stageSpinner
-            running: visible
-        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 64, 560)
+            height: cliStageColumn.implicitHeight + 56
+            radius: 14
+            color: "#111827"
+            border.color: "#1F3B4D"
+            border.width: 1
 
-        Label {
-            id: stageLabel
-            height: stageSpinner.height
-            font.pointSize: 20
-            verticalAlignment: Text.AlignVCenter
+            Column {
+                id: cliStageColumn
+                anchors.centerIn: parent
+                width: parent.width - 48
+                spacing: 16
 
-            wrapMode: Text.Wrap
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "AITHERSTREAM // AITHERMESH"
+                    color: "#10B981"
+                    font.pointSize: 10
+                    font.bold: true
+                    font.letterSpacing: 1.4
+                }
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 12
+
+                    BusyIndicator {
+                        id: stageSpinner
+                        running: visible
+                    }
+
+                    Label {
+                        id: stageLabel
+                        height: stageSpinner.height
+                        color: "#E6EDF3"
+                        font.pointSize: 18
+                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
         }
     }
 

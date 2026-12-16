@@ -4,6 +4,7 @@
 
 #include <QUdpSocket>
 #include <QTcpSocket>
+#include <QHostAddress>
 #include <QHostInfo>
 #include <QNetworkInterface>
 #include <QNetworkProxy>
@@ -384,6 +385,18 @@ NvComputer::ReachabilityType NvComputer::getActiveAddressReachability() const
     if (s.waitForConnected(3000)) {
         Q_ASSERT(!s.localAddress().isNull());
         Q_ASSERT(!s.peerAddress().isNull());
+
+        // AitherStream: RFC 6598 CGNAT (Tailscale/Headscale/AitherMesh 100.64.0.0/10)
+        // and AitherMesh WireGuard (10.77.0.0/16) always run over an encrypted tunnel
+        // with <=1280-1420 MTU. Classify as RI_VPN immediately so packet size caps at
+        // 1024 bytes even inside Flatpak/container sandboxes where NIC flags hide tun0.
+        if (s.peerAddress().isInSubnet(QHostAddress("100.64.0.0"), 10) ||
+                s.localAddress().isInSubnet(QHostAddress("100.64.0.0"), 10) ||
+                s.peerAddress().isInSubnet(QHostAddress("10.77.0.0"), 16) ||
+                s.localAddress().isInSubnet(QHostAddress("10.77.0.0"), 16)) {
+            qInfo() << "Detected AitherMesh/Tailscale overlay route for" << s.peerAddress().toString() << "-> RI_VPN";
+            return ReachabilityType::RI_VPN;
+        }
 
         const auto allInterfaces = QNetworkInterface::allInterfaces();
         for (const QNetworkInterface& nic : allInterfaces) {

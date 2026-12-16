@@ -19,17 +19,22 @@ ApplicationWindow {
     property bool clearOnBack: false
 
     id: window
+    title: qsTr("AitherStream")
     width: 1280
     height: 600
+    color: "#0A0E14"
+    Material.theme: Material.Dark
+    Material.background: "#0A0E14"
+    Material.foreground: "#E6EDF3"
+    Material.accent: "#00E5FF"
+    Material.primary: "#0F172A"
 
     // This function runs prior to creation of the initial StackView item
     function doEarlyInit() {
-        // Override the background color to Material 2 colors for Qt 6.5+
-        // in order to improve contrast between GFE's placeholder box art
-        // and the background of the app grid.
-        if (SystemProperties.usesMaterial3Theme) {
-            Material.background = "#303030"
-        }
+        // AitherStream: enforce AitherOS DarkGlass canvas across Qt 5 and Qt 6
+        Material.background = "#0A0E14"
+        Material.accent = "#00E5FF"
+        Material.primary = "#0F172A"
 
         SdlGamepadKeyNavigation.enable()
     }
