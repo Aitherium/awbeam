@@ -86,8 +86,9 @@ jobs:
           cd /tmp/sdl2ttf-build
           dnf --enablerepo=fedora-source download --source --destdir /tmp/sdl2ttf-build SDL2_ttf
           rpm2cpio SDL2_ttf-*.src.rpm | cpio -idm
-          tar -xzf SDL2_ttf-*.tar.gz
-          cd SDL2_ttf-*
+          mkdir -p src
+          tar -xzf SDL2_ttf-*.tar.gz -C src --strip-components=1
+          cd src
           gcc -O2 -fPIC -DBUILD_SDL -DTTF_USE_HARFBUZZ=1 \
             $(pkg-config --cflags sdl2 freetype2 harfbuzz) \
             -c SDL_ttf.c -o SDL_ttf.o
