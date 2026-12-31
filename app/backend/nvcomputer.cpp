@@ -386,14 +386,22 @@ NvComputer::ReachabilityType NvComputer::getActiveAddressReachability() const
         Q_ASSERT(!s.localAddress().isNull());
         Q_ASSERT(!s.peerAddress().isNull());
 
-        // AitherStream: RFC 6598 CGNAT (Tailscale/Headscale/AitherMesh 100.64.0.0/10)
-        // and AitherMesh WireGuard (10.77.0.0/16) always run over an encrypted tunnel
-        // with <=1280-1420 MTU. Classify as RI_VPN immediately so packet size caps at
-        // 1024 bytes even inside Flatpak/container sandboxes where NIC flags hide tun0.
-        if (s.peerAddress().isInSubnet(QHostAddress("100.64.0.0"), 10) ||
-                s.localAddress().isInSubnet(QHostAddress("100.64.0.0"), 10) ||
-                s.peerAddress().isInSubnet(QHostAddress("10.77.0.0"), 16) ||
-                s.localAddress().isInSubnet(QHostAddress("10.77.0.0"), 16)) {
+        // AitherStream: RFC 6598 CGNAT (Tailscale/Headscale/AitherMesh 100.64.0.0/10),
+        // AitherMesh WireGuard (10.77.0.0/16), and Tailscale IPv6 ULA (fd7a:115c:a1e0::/48)
+        // always run over an encrypted tunnel with <=1280-1420 MTU. Unwrap IPv4-mapped IPv6
+        // addresses (::ffff:x.y.z.w) so dual-stack sockets also classify as RI_VPN and cap
+        // UDP packet size at 1024 bytes even inside Flatpak/container sandboxes.
+        auto isOverlayAddr = [](const QHostAddress& addr) {
+            bool isIpv4 = false;
+            quint32 ipv4 = addr.toIPv4Address(&isIpv4);
+            if (isIpv4) {
+                QHostAddress v4(ipv4);
+                return v4.isInSubnet(QHostAddress("100.64.0.0"), 10) ||
+                        v4.isInSubnet(QHostAddress("10.77.0.0"), 16);
+            }
+            return addr.isInSubnet(QHostAddress("fd7a:115c:a1e0::"), 48);
+        };
+        if (isOverlayAddr(s.peerAddress()) || isOverlayAddr(s.localAddress())) {
             qInfo() << "Detected AitherMesh/Tailscale overlay route for" << s.peerAddress().toString() << "-> RI_VPN";
             return ReachabilityType::RI_VPN;
         }
